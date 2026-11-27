@@ -117,6 +117,7 @@ const SensorDataPage: React.FC = () => {
                 <div style={{ padding: '0.8rem' }}>
                     <DeviceSelector
                         key={fieldID}
+                        fieldID={fieldID}
                         devices={devices}
                         onDeviceSelected={setSelectedDevice}
                     />

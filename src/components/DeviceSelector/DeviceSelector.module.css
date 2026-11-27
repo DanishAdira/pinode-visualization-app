@@ -17,7 +17,7 @@
 
 .grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    /* 列数はレイアウト設定 (src/config/farm.ts) から SectionGrid で指定 */
     gap: 0.4rem;
     width: 100%;
     /* max-width: 300px; */

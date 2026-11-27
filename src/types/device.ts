@@ -1,4 +1,6 @@
-export type DeviceType = 'melon' | 'wilt';
+import type { DeviceType } from '../config/farm';
+
+export type { DeviceType };
 
 export interface Device {
     deviceID: string;
@@ -14,8 +16,7 @@ export interface Plant {
     plantID: string;
     plantNumber: number;
     sectionID: string;
-    melon?: Device;
-    wilt?: Device;
+    devices: Partial<Record<DeviceType, Device>>;
 }
 
 export interface Section {

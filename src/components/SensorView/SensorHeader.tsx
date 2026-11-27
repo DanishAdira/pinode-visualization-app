@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Device } from '../../types/device';
 import { formatHHmm, formatDateLabel } from '../../utils/dateTime';
+import { getDeviceTypeDef } from '../../config/farm';
 import styles from './SensorView.module.css';
 
 interface Props {
@@ -18,7 +19,7 @@ const SensorHeader: React.FC<Props> = ({
     highlightColor, onDateChange, onJumpToNow,
 }) => {
     const typeLabel = selectedDevice
-        ? (selectedDevice.deviceType === 'melon' ? '🍈' : '🥀')
+        ? getDeviceTypeDef(selectedDevice.deviceType).icon
         : '';
 
     return (

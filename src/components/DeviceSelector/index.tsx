@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import type { Device, DeviceType } from '../../types/device';
+import type { Device, Plant } from '../../types/device';
+import type { DeviceType } from '../../config/farm';
+import { DEFAULT_DEVICE_TYPE, DEVICE_TYPE_KEYS, getFieldLayout } from '../../config/farm';
 import { useDeviceMapping } from '../../hooks/useDeviceMapping';
 import SectionGrid from './SectionGrid';
 import PlantList from './PlantList';
@@ -7,69 +9,51 @@ import DeviceTypeToggle from './DeviceTypeToggle';
 import styles from './DeviceSelector.module.css';
 
 interface Props {
+    fieldID: string;
     devices: Device[];
     onDeviceSelected: (device: Device | null) => void;
 }
 
-const DeviceSelector: React.FC<Props> = ({ devices, onDeviceSelected }) => {
-    const { sections, plantsByKey } = useDeviceMapping(devices);
+// plantNumber が最も若い株を返す
+const pickFirstPlant = (plants: Plant[]): Plant =>
+    plants.reduce((min, p) => (p.plantNumber < min.plantNumber ? p : min), plants[0]);
+
+const DeviceSelector: React.FC<Props> = ({ fieldID, devices, onDeviceSelected }) => {
+    const layout = getFieldLayout(fieldID);
+    const { sections, plantsByKey } = useDeviceMapping(devices, layout);
 
     const [sectionID, setSectionID] = useState<string | null>(null);
     const [plantID, setPlantID]     = useState<string | null>(null);
-    const [type, setType]           = useState<DeviceType>('melon');
+    const [type, setType]           = useState<DeviceType>(DEFAULT_DEVICE_TYPE);
 
     const section = sectionID ? sections[sectionID] : null;
     const plant   = sectionID && plantID ? plantsByKey[`${sectionID}#${plantID}`] : null;
 
-    // 初期化: 最初の株を自動選択
-    // useEffect(() => {
-    //     if (sectionID || devices.length === 0) return;
-    //     const firstSection = Object.values(sections).find(s => s.plants.length > 0);
-    //     if (!firstSection) return;
-    //     setSectionID(firstSection.sectionID);
-    //     setPlantID(firstSection.plants[0].plantID);
-    // }, [devices, sections, sectionID]);
     // 初期化: 最初の株を自動選択（plantNumber が最も若い株）
     useEffect(() => {
         if (sectionID || devices.length === 0) return;
         const firstSection = Object.values(sections).find(s => s.plants.length > 0);
         if (!firstSection) return;
-        const firstPlant = firstSection.plants.reduce(
-            (min, p) => (p.plantNumber < min.plantNumber ? p : min),
-            firstSection.plants[0]
-        );
         setSectionID(firstSection.sectionID);
-        setPlantID(firstPlant.plantID);
+        setPlantID(pickFirstPlant(firstSection.plants).plantID);
     }, [devices, sections, sectionID]);
 
-    // 株が変わったら、利用不可の種別にいたら自動で切替
+    // 株が変わったら、利用不可の種別にいる場合は利用可能な最初の種別へ自動で切替
     useEffect(() => {
-        if (!plant) return;
-        if (type === 'melon' && !plant.melon && plant.wilt) setType('wilt');
-        else if (type === 'wilt' && !plant.wilt && plant.melon) setType('melon');
+        if (!plant || plant.devices[type]) return;
+        const next = DEVICE_TYPE_KEYS.find((k) => plant.devices[k]);
+        if (next) setType(next);
     }, [plant, type]);
 
     // 選択結果を親に通知
     useEffect(() => {
-        if (!plant) { onDeviceSelected(null); return; }
-        const d = type === 'melon' ? plant.melon : plant.wilt;
-        onDeviceSelected(d ?? null);
+        onDeviceSelected(plant?.devices[type] ?? null);
     }, [plant, type, onDeviceSelected]);
 
-    // const handleSectionSelect = (sid: string) => {
-    //     setSectionID(sid);
-    //     const s = sections[sid];
-    //     setPlantID(s?.plants.length ? s.plants[0].plantID : null);
-    // };
     const handleSectionSelect = (sid: string) => {
         setSectionID(sid);
         const s = sections[sid];
-        if (!s?.plants.length) { setPlantID(null); return; }
-        const firstPlant = s.plants.reduce(
-            (min, p) => (p.plantNumber < min.plantNumber ? p : min),
-            s.plants[0]
-        );
-        setPlantID(firstPlant.plantID);
+        setPlantID(s?.plants.length ? pickFirstPlant(s.plants).plantID : null);
     };
 
     return (
@@ -77,6 +61,7 @@ const DeviceSelector: React.FC<Props> = ({ devices, onDeviceSelected }) => {
             <div>
                 <h4 className={styles.sectionTitle}>セクション</h4>
                 <SectionGrid
+                    layout={layout}
                     sections={sections}
                     selectedSectionID={sectionID}
                     onSelect={handleSectionSelect}
